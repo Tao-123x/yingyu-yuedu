@@ -1,60 +1,58 @@
-# 美剧台词预读工具
+# Post-watch review-card tool
 
-这个文件夹里现在已经有一个本地脚本，可以把你之后下载的英文字幕整理成“每集一份”的英文句子清单，适合你在看剧前先通读一遍。
+This project builds a review card from an episode subtitle file after you have watched the episode once.
 
-## 你最适合下载什么
+The output is designed for learners who are around CET-4 level or have just passed CET-4. It keeps the structure focused, the language practical, and the translation flow easy to review on a phone or laptop.
 
-优先下载英文字幕，不必先下载视频。
+## What it produces
 
-- 推荐格式：`.srt`
-- 也支持：`.vtt`、`.ass`、`.ssa`
-- 最好每一集一个字幕文件，例如：
-  - `Stranger Things S01E01.srt`
-  - `Stranger Things S01E02.srt`
+The generated Markdown has four parts:
 
-## 使用方法
+1. English dialogue with inline markers for useful words and chunks
+2. Possible new words and useful chunks
+3. Tenses and sentence patterns worth noticing
+4. Line-by-line bilingual translation
 
-1. 在当前目录下新建一个 `subtitles` 文件夹。
-2. 把每一集的英文字幕文件放进去。
-3. 在这个目录打开终端后运行：
+That layout is intended for a quick post-watch review: first recall the scene, then study the vocabulary, then notice grammar, and finally read the bilingual version line by line.
 
-```powershell
-python .\extract_subtitle_sentences.py
-```
+## Basic usage
 
-运行后，脚本会在 `output` 文件夹里生成结果，例如：
-
-- `Stranger Things S01E01.sentences.txt`
-- `Stranger Things S01E02.sentences.txt`
-
-## 可选命令
-
-如果你的字幕不在默认的 `subtitles` 文件夹里，可以指定输入目录：
+Run the CLI on an `.srt` file:
 
 ```powershell
-python .\extract_subtitle_sentences.py --input "D:\subs" --output ".\output"
+python .\build_study_notes.py --input ".\Stranger.Things.S03E08.WEBRip.x264-ION10.srt"
 ```
 
-如果你想过滤掉太短的碎片句，可以调大最少单词数：
-
-```powershell
-python .\extract_subtitle_sentences.py --min-words 3
-```
-
-## 输出长什么样
-
-每一集会生成一个纯文本文件，内容类似：
+By default, the tool writes a `study_notes` folder next to the script and creates a file named after the subtitle input, for example:
 
 ```text
-1. I don't want to go.
-2. We should tell the police.
-3. What happened to him?
+study_notes\Stranger.Things.S03E08.WEBRip.x264-ION10.study-notes.md
 ```
 
-## 下一步
+You can change the output folder and the number of review-card lines:
 
-你把英文字幕下载好放进来以后，我可以继续帮你：
+```powershell
+python .\build_study_notes.py --input ".\Stranger.Things.S03E08.WEBRip.x264-ION10.srt" --output ".\output" --target-lines 15
+```
 
-- 直接跑一遍，帮你把每一集句子导出来
-- 再按难度筛选，做成更适合预习的版本
-- 或者把每集整理成“英文句子 + 生词提示”的学习版
+## Optional focus lines flow
+
+If you already know which subtitle lines are difficult, create a plain text file named `focus_lines.txt` with one line number per line:
+
+```text
+2
+5
+17
+```
+
+Then point the CLI at that file:
+
+```powershell
+python .\build_study_notes.py --input ".\Stranger.Things.S03E08.WEBRip.x264-ION10.srt" --focus-lines ".\focus_lines.txt" --target-lines 15
+```
+
+Focused lines are kept first, then the tool fills the remaining slots with other useful lines until it reaches the requested target count.
+
+## Example output
+
+For a compact sample, see `sample_output\review-card-sample.md`.

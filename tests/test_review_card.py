@@ -1,3 +1,5 @@
+import subprocess
+import sys
 from pathlib import Path
 
 from build_study_notes import (
@@ -122,3 +124,31 @@ def test_build_review_card_markdown_excludes_unselected_part2_entries():
     assert "hiding: hiding:" not in markdown
     assert "longer" not in markdown
     assert "have to" not in markdown
+
+
+def test_cli_generates_review_card_file(tmp_path):
+    output_dir = tmp_path / "study_notes"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "build_study_notes.py",
+            "--input",
+            str(FIXTURES / "review_card_sample.srt"),
+            "--output",
+            str(output_dir),
+            "--focus-lines",
+            str(FIXTURES / "focus_lines.txt"),
+            "--target-lines",
+            "4",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    target = output_dir / "review_card_sample.study-notes.md"
+    assert target.exists()
+    content = target.read_text(encoding="utf-8-sig")
+    assert "## Part 1. English Dialogue With Inline Markers" in content
+    assert "## Part 4. Line-By-Line Bilingual Translation" in content
+    assert "Created" in result.stdout
