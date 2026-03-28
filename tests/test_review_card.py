@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import json
 from pathlib import Path
 
 from build_study_notes import (
@@ -128,6 +129,21 @@ def test_build_review_card_markdown_excludes_unselected_part2_entries():
 
 def test_cli_generates_review_card_file(tmp_path):
     output_dir = tmp_path / "study_notes"
+    cache_path = output_dir / "review_card_sample.sentence-cache.json"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    cache_path.write_text(
+        json.dumps(
+            {
+                "I don't think she's here.": "ZH: I don't think she's here.",
+                "This is gonna hurt like hell.": "ZH: This is gonna hurt like hell.",
+                "Keep the door open three inches.": "ZH: Keep the door open three inches.",
+                "If we wait any longer, we're gonna lose her.": "ZH: If we wait any longer, we're gonna lose her.",
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     result = subprocess.run(
         [
             sys.executable,
@@ -149,6 +165,20 @@ def test_cli_generates_review_card_file(tmp_path):
     target = output_dir / "review_card_sample.study-notes.md"
     assert target.exists()
     content = target.read_text(encoding="utf-8-sig")
+    lines = content.splitlines()
+    part1_start = lines.index("## Part 1. English Dialogue With Inline Markers")
+    part1_entries = []
+    for line in lines[part1_start + 2 :]:
+        if not line.startswith("- ["):
+            break
+        part1_entries.append(line)
+
     assert "## Part 1. English Dialogue With Inline Markers" in content
     assert "## Part 4. Line-By-Line Bilingual Translation" in content
+    assert len(part1_entries) == 4
+    assert part1_entries[:2] == [
+        "- [002] Will: I don't think she's here.",
+        "- [005] Dustin: This is gonna hurt like hell.<sup>3</sup>",
+    ]
+    assert len({entry.split("]")[0] for entry in part1_entries}) == 4
     assert "Created" in result.stdout

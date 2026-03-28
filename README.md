@@ -23,7 +23,7 @@ Run the CLI on an `.srt` file:
 python .\build_study_notes.py --input ".\Stranger.Things.S03E08.WEBRip.x264-ION10.srt"
 ```
 
-By default, the tool writes a `study_notes` folder next to the script and creates a file named after the subtitle input, for example:
+By default, the tool writes a `study_notes` folder relative to the current working directory and creates a file named after the subtitle input, for example:
 
 ```text
 study_notes\Stranger.Things.S03E08.WEBRip.x264-ION10.study-notes.md
