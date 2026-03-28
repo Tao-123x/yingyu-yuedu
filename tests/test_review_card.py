@@ -85,3 +85,40 @@ def test_build_review_card_markdown_uses_four_part_mobile_friendly_layout():
     assert "Dustin: This is gonna hurt like hell" in markdown
     assert "<sup>1</sup>" in markdown
     assert "### [005]" in markdown
+
+
+def test_build_review_card_markdown_excludes_unselected_part2_entries():
+    lines = parse_srt(FIXTURES / "review_card_sample.srt")
+    selected = [line for line in lines if line.index in {2, 3, 4, 5}]
+    sentence_translations = {line.text: f"ZH: {line.text}" for line in selected}
+
+    markdown = build_review_card_markdown(
+        title="review_card_sample",
+        lines=selected,
+        sentence_translations=sentence_translations,
+        vocab_entries=[
+            ("hiding", [3], "She's been hiding from us."),
+            ("longer", [6], "If we wait any longer, we're gonna lose her."),
+        ],
+        phrase_entries=[
+            (
+                "hurt like hell",
+                [5],
+                "This is gonna hurt like hell.",
+                "very painful",
+                "Strong informal emphasis.",
+            ),
+            (
+                "have to",
+                [1],
+                "We have to find her.",
+                "must",
+                "Common spoken chunk.",
+            ),
+        ],
+    )
+
+    assert "- [1] hiding: " in markdown
+    assert "hiding: hiding:" not in markdown
+    assert "longer" not in markdown
+    assert "have to" not in markdown

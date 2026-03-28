@@ -667,17 +667,24 @@ def build_review_card_markdown(
     footnotes: list[tuple[int, str, str]] = []
     marker_by_line: dict[int, list[str]] = defaultdict(list)
     note_number = 1
+    selected_line_indexes = {line.index for line in lines}
 
     for word, refs, example in vocab_entries:
+        selected_refs = [ref for ref in refs if ref in selected_line_indexes]
+        if not selected_refs:
+            continue
         note = explain_vocab(word, example)
-        footnotes.append((note_number, word, f"{word}: {note}"))
-        for ref in refs:
+        footnotes.append((note_number, word, note))
+        for ref in selected_refs:
             marker_by_line[ref].append(f"<sup>{note_number}</sup>")
         note_number += 1
 
     for phrase, refs, _, meaning, note in phrase_entries:
+        selected_refs = [ref for ref in refs if ref in selected_line_indexes]
+        if not selected_refs:
+            continue
         footnotes.append((note_number, phrase, f"{meaning}: {note}"))
-        for ref in refs:
+        for ref in selected_refs:
             marker_by_line[ref].append(f"<sup>{note_number}</sup>")
         note_number += 1
 
