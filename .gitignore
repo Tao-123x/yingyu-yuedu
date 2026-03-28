@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+
+study_notes/*.sentence-cache.json
+study_notes/*.vocab-cache.json
