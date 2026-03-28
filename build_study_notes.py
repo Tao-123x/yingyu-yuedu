@@ -595,6 +595,134 @@ def format_dialogue_line(line: SubtitleLine) -> str:
     return f"[{line.index:03d}] ({line.start}) {speaker}{line.text}"
 
 
+def load_focus_lines(path: Path | None) -> set[int]:
+    if path is None:
+        return set()
+
+    values: set[int] = set()
+    for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
+        raw_line = raw_line.strip()
+        if not raw_line:
+            continue
+        values.add(int(raw_line))
+    return values
+
+
+def score_review_line(
+    line: SubtitleLine,
+    vocab_entries: list[tuple[str, list[int], str]],
+    phrase_entries: list[tuple[str, list[int], str, str, str]],
+) -> int:
+    score = len(analyze_grammar(line.text))
+
+    for _, refs, _ in vocab_entries:
+        if line.index in refs:
+            score += 2
+
+    for _, refs, _, _, _ in phrase_entries:
+        if line.index in refs:
+            score += 3
+
+    if line.speaker:
+        score += 1
+    return score
+
+
+def select_review_card_lines(
+    lines: list[SubtitleLine],
+    focus_line_numbers: set[int],
+    target_count: int,
+    vocab_entries: list[tuple[str, list[int], str]],
+    phrase_entries: list[tuple[str, list[int], str, str, str]],
+) -> list[SubtitleLine]:
+    selected: list[SubtitleLine] = []
+    seen: set[int] = set()
+
+    for line in lines:
+        if line.index in focus_line_numbers and line.index not in seen:
+            selected.append(line)
+            seen.add(line.index)
+
+    ranked_remaining = sorted(
+        (line for line in lines if line.index not in seen),
+        key=lambda line: (-score_review_line(line, vocab_entries, phrase_entries), line.index),
+    )
+
+    for line in ranked_remaining:
+        if len(selected) >= target_count:
+            break
+        selected.append(line)
+        seen.add(line.index)
+
+    return selected
+
+
+def build_review_card_markdown(
+    title: str,
+    lines: list[SubtitleLine],
+    sentence_translations: dict[str, str],
+    vocab_entries: list[tuple[str, list[int], str]],
+    phrase_entries: list[tuple[str, list[int], str, str, str]],
+) -> str:
+    footnotes: list[tuple[int, str, str]] = []
+    marker_by_line: dict[int, list[str]] = defaultdict(list)
+    note_number = 1
+
+    for word, refs, example in vocab_entries:
+        note = explain_vocab(word, example)
+        footnotes.append((note_number, word, f"{word}: {note}"))
+        for ref in refs:
+            marker_by_line[ref].append(f"<sup>{note_number}</sup>")
+        note_number += 1
+
+    for phrase, refs, _, meaning, note in phrase_entries:
+        footnotes.append((note_number, phrase, f"{meaning}: {note}"))
+        for ref in refs:
+            marker_by_line[ref].append(f"<sup>{note_number}</sup>")
+        note_number += 1
+
+    parts: list[str] = []
+    parts.append(f"# {title} Review Card")
+    parts.append("")
+    parts.append("## Part 1. English Dialogue With Inline Markers")
+    parts.append("")
+    for line in lines:
+        speaker = f"{line.speaker}: " if line.speaker else ""
+        markers = "".join(marker_by_line.get(line.index, []))
+        parts.append(f"- [{line.index:03d}] {speaker}{line.text}{markers}")
+
+    parts.append("")
+    parts.append("## Part 2. Possible New Words And Useful Chunks")
+    parts.append("")
+    for number, label, detail in footnotes:
+        parts.append(f"- [{number}] {label}: {detail}")
+
+    parts.append("")
+    parts.append("## Part 3. Tenses And Sentence Patterns")
+    parts.append("")
+    parts.append("- Note: Simple past is skipped unless it matters for contrast or understanding.")
+    parts.append("")
+    for line in lines:
+        grammar_hits = analyze_grammar(line.text)
+        if not grammar_hits:
+            continue
+        parts.append(f"### [{line.index:03d}] {line.text}")
+        for label, pattern, reason in grammar_hits:
+            parts.append(f"- {label}: {pattern}")
+            parts.append(f"- Why this is used: {reason}")
+        parts.append("")
+
+    parts.append("## Part 4. Line-By-Line Bilingual Translation")
+    parts.append("")
+    for line in lines:
+        parts.append(f"### [{line.index:03d}]")
+        parts.append(f"- English: {line.text}")
+        parts.append(f"- Chinese: {sentence_translations[line.text]}")
+        parts.append("")
+
+    return "\n".join(parts).strip() + "\n"
+
+
 def build_markdown(
     title: str,
     lines: list[SubtitleLine],
@@ -670,6 +798,18 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("study_notes"), help="Output folder.")
     parser.add_argument("--max-vocab", type=int, default=50, help="Max number of vocabulary items.")
     parser.add_argument("--max-phrases", type=int, default=40, help="Max number of phrase items.")
+    parser.add_argument(
+        "--focus-lines",
+        type=Path,
+        default=None,
+        help="Optional text file with one difficult subtitle line number per line.",
+    )
+    parser.add_argument(
+        "--target-lines",
+        type=int,
+        default=15,
+        help="How many lines to include in the review card. Defaults to 15.",
+    )
     args = parser.parse_args()
 
     if args.input.suffix.lower() != ".srt":
@@ -681,23 +821,27 @@ def main() -> None:
 
     vocab_entries = rank_vocabulary(lines, max_items=args.max_vocab)
     phrase_entries = extract_phrase_candidates(lines, max_items=args.max_phrases)
+    focus_line_numbers = load_focus_lines(args.focus_lines)
+    selected_lines = select_review_card_lines(
+        lines=lines,
+        focus_line_numbers=focus_line_numbers,
+        target_count=args.target_lines,
+        vocab_entries=vocab_entries,
+        phrase_entries=phrase_entries,
+    )
 
-    sentence_texts = list(dict.fromkeys(line.text for line in lines))
-    item_texts = [item for item, _, _ in vocab_entries]
+    sentence_texts = list(dict.fromkeys(line.text for line in selected_lines))
     args.output.mkdir(parents=True, exist_ok=True)
     sentence_cache = args.output / f"{args.input.stem}.sentence-cache.json"
-    vocab_cache = args.output / f"{args.input.stem}.vocab-cache.json"
     sentence_translations = translate_items(sentence_texts, cache_path=sentence_cache)
-    item_translations = translate_items(list(dict.fromkeys(item_texts)), cache_path=vocab_cache)
 
     title = args.input.stem
-    markdown = build_markdown(
+    markdown = build_review_card_markdown(
         title=title,
-        lines=lines,
+        lines=selected_lines,
         sentence_translations=sentence_translations,
         vocab_entries=vocab_entries,
         phrase_entries=phrase_entries,
-        item_translations=item_translations,
     )
 
     target = args.output / f"{args.input.stem}.study-notes.md"
