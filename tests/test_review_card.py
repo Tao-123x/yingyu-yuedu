@@ -1,0 +1,62 @@
+from pathlib import Path
+
+from build_study_notes import (
+    build_review_card_markdown,
+    load_focus_lines,
+    parse_srt,
+    select_review_card_lines,
+)
+
+
+FIXTURES = Path("tests/fixtures")
+
+
+def test_load_focus_lines_reads_line_numbers():
+    focus = load_focus_lines(FIXTURES / "focus_lines.txt")
+    assert focus == {2, 5}
+
+
+def test_select_review_card_lines_keeps_focus_lines_and_order():
+    lines = parse_srt(FIXTURES / "review_card_sample.srt")
+    selected = select_review_card_lines(
+        lines=lines,
+        focus_line_numbers={2, 5},
+        target_count=4,
+        vocab_entries=[],
+        phrase_entries=[],
+    )
+
+    assert [line.index for line in selected][:2] == [2, 5]
+    assert len(selected) == 4
+    assert len({line.index for line in selected}) == 4
+
+
+def test_build_review_card_markdown_uses_four_part_mobile_friendly_layout():
+    lines = parse_srt(FIXTURES / "review_card_sample.srt")
+    selected = [line for line in lines if line.index in {2, 3, 4, 5}]
+    sentence_translations = {
+        line.text: f"中译: {line.text}" for line in selected
+    }
+    markdown = build_review_card_markdown(
+        title="review_card_sample",
+        lines=selected,
+        sentence_translations=sentence_translations,
+        vocab_entries=[("hiding", [3], "She's been hiding from us.")],
+        phrase_entries=[
+            (
+                "hurt like hell",
+                [5],
+                "This is gonna hurt like hell.",
+                "疼得要命",
+                "口语里表示程度很强，不是字面上的地狱。",
+            )
+        ],
+    )
+
+    assert "## Part 1. English Dialogue With Inline Markers" in markdown
+    assert "## Part 2. Possible New Words And Useful Chunks" in markdown
+    assert "## Part 3. Tenses And Sentence Patterns" in markdown
+    assert "## Part 4. Line-By-Line Bilingual Translation" in markdown
+    assert "Dustin: This is gonna hurt like hell" in markdown
+    assert "<sup>1</sup>" in markdown
+    assert "### [005]" in markdown
