@@ -136,6 +136,7 @@ def test_cli_generates_review_card_file(tmp_path):
             {
                 "I don't think she's here.": "ZH: I don't think she's here.",
                 "This is gonna hurt like hell.": "ZH: This is gonna hurt like hell.",
+                "We have to find her.": "ZH: We have to find her.",
                 "Keep the door open three inches.": "ZH: Keep the door open three inches.",
                 "If we wait any longer, we're gonna lose her.": "ZH: If we wait any longer, we're gonna lose her.",
             },
@@ -176,9 +177,5 @@ def test_cli_generates_review_card_file(tmp_path):
     assert "## Part 1. English Dialogue With Inline Markers" in content
     assert "## Part 4. Line-By-Line Bilingual Translation" in content
     assert len(part1_entries) == 4
-    assert part1_entries[:2] == [
-        "- [002] Will: I don't think she's here.",
-        "- [005] Dustin: This is gonna hurt like hell.<sup>3</sup>",
-    ]
-    assert len({entry.split("]")[0] for entry in part1_entries}) == 4
+    assert [entry.split("]")[0][3:] for entry in part1_entries] == ["002", "005", "001", "004"]
     assert "Created" in result.stdout
