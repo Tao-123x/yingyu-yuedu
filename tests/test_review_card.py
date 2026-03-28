@@ -34,6 +34,34 @@ def test_select_review_card_lines_keeps_focus_lines_and_order():
     assert len({line.index for line in selected}) == 4
 
 
+def test_select_review_card_lines_caps_focus_lines_to_target_count():
+    lines = parse_srt(FIXTURES / "review_card_sample.srt")
+
+    selected = select_review_card_lines(
+        lines=lines,
+        focus_line_numbers={2, 5},
+        target_count=1,
+        vocab_entries=[],
+        phrase_entries=[],
+    )
+
+    assert [line.index for line in selected] == [2]
+
+
+def test_select_review_card_lines_returns_empty_when_target_count_is_zero():
+    lines = parse_srt(FIXTURES / "review_card_sample.srt")
+
+    selected = select_review_card_lines(
+        lines=lines,
+        focus_line_numbers={2, 5},
+        target_count=0,
+        vocab_entries=[],
+        phrase_entries=[],
+    )
+
+    assert selected == []
+
+
 def test_select_review_card_lines_fills_remaining_slots_with_useful_lines():
     lines = parse_srt(FIXTURES / "review_card_sample.srt")
     phrase_entries = [

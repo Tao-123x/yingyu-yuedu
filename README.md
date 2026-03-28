@@ -37,7 +37,7 @@ python .\build_study_notes.py --input ".\Stranger.Things.S03E08.WEBRip.x264-ION1
 
 ## Optional focus lines flow
 
-If you already know which subtitle lines are difficult, create a plain text file named `focus_lines.txt` with one line number per line:
+If you already know which dialogue lines are difficult, create a plain text file named `focus_lines.txt` with one parsed dialogue line number per line. These numbers match the line ids used by the tool output, and they may not be the same as the original SRT cue numbers:
 
 ```text
 2

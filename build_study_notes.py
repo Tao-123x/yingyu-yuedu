@@ -635,10 +635,15 @@ def select_review_card_lines(
     vocab_entries: list[tuple[str, list[int], str]],
     phrase_entries: list[tuple[str, list[int], str, str, str]],
 ) -> list[SubtitleLine]:
+    if target_count <= 0:
+        return []
+
     selected: list[SubtitleLine] = []
     seen: set[int] = set()
 
     for line in lines:
+        if len(selected) >= target_count:
+            break
         if line.index in focus_line_numbers and line.index not in seen:
             selected.append(line)
             seen.add(line.index)
