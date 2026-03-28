@@ -26,7 +26,7 @@ def test_select_review_card_lines_keeps_focus_lines_and_order():
         phrase_entries=[],
     )
 
-    assert [line.index for line in selected][:2] == [2, 5]
+    assert [line.index for line in selected] == [2, 5, 4, 6]
     assert len(selected) == 4
     assert len({line.index for line in selected}) == 4
 
@@ -53,10 +53,7 @@ def test_select_review_card_lines_fills_remaining_slots_with_useful_lines():
     )
 
     selected_indexes = [line.index for line in selected]
-    assert 2 in selected_indexes
-    assert 3 in selected_indexes
-    assert 5 in selected_indexes
-    assert selected_indexes == sorted(selected_indexes, key=selected_indexes.index)
+    assert selected_indexes == [2, 5, 3, 4]
 
 
 def test_build_review_card_markdown_uses_four_part_mobile_friendly_layout():
